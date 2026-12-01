@@ -1,3 +1,5 @@
+from document_reader import extract_text_from_file
+from rag import chunk_text, generate_embeddings,retrieve_chunks,generate_answer
 from groq import Groq
 from dotenv import load_dotenv
 import os
@@ -189,45 +191,65 @@ def get_previous_conversation_summary(conversations, active_id):
 
     return None
 
-def build_system_prompt_with_context(route, current_question, conversations, active_id):
+def build_system_prompt_with_context(
+    route, current_question, conversations, active_id, retrieved_chunks=None
+):
     """
-    Build the system prompt, injecting only the context the router
-    (pure Python, no LLM) determined is actually needed:
-    - relevant student memories (lightweight keyword match), only if
-      route.needs_memory or route.needs_previous_conversation
-    - the previous conversation's summary, only if
-      route.needs_previous_conversation
+    Build the system prompt, injecting relevant memories,
+    previous conversation summaries, and retrieved document chunks.
     """
     prompt = SYSTEM_PROMPT
 
+    # ---- Document context (RAG) ----
+    if retrieved_chunks:
+        document_context = "\n\n".join(retrieved_chunks)
+
+        prompt += f"""
+
+        The student has provided a document relevant to their question.
+        Use the following retrieved excerpts from that document to answer.
+
+        DOCUMENT CONTEXT:
+        {document_context}
+
+        Instructions:
+        - Prioritize the document context when answering questions about it.
+        - Do not invent information that is not supported by the document.
+        - If the answer cannot be found in the provided excerpts,
+          say so honestly.
+        """
+
+        print(f"[RAG] Document context added ({len(retrieved_chunks)} chunks)")
+
     # ---- Student memory (durable facts) ----
-    # Retrieved when the router flags an explicit memory question, or
-    # when the user is asking about a previous conversation (memory
-    # often helps answer those too).
     if route.needs_memory or route.needs_previous_conversation:
         all_memories = load_memories()
         relevant_memories = retrieve_relevant_memories(
             current_question,
             all_memories
         )
+
         if relevant_memories:
             print(f"[CONTEXT] Memory added ({len(relevant_memories)} facts)")
             memory_block = "\n".join([f"- {fact}" for fact in relevant_memories])
+
             prompt += f"""
 
-You have the following relevant background information about this student
-from previous conversations. Use it naturally when helpful, without
-explicitly mentioning that you "remembered" it unless it fits naturally:
-{memory_block}"""
+            You have the following relevant background information about this student
+            from previous conversations. Use it naturally when helpful, without
+            explicitly mentioning that you "remembered" it unless it fits naturally:
+            {memory_block}"""
         else:
             print("[CONTEXT] Memory requested but no relevant facts found")
 
-    # ---- Previous conversation summary (only if router flags it) ----
+    # ---- Previous conversation summary ----
     if route.needs_previous_conversation:
         result = get_previous_conversation_summary(conversations, active_id)
+
         if result:
             print("[CONTEXT] Previous conversation summary added")
             prev_summary, prev_title = result
+
             prompt += f"""
 
 The student is asking about a previous conversation. Here is a summary of
@@ -238,6 +260,7 @@ Use this to answer naturally. Do NOT say you are stateless or that you
 don't remember previous conversations — you have this summary available."""
         else:
             print("[CONTEXT] Previous conversation requested but none found")
+
             prompt += """
 
 The student is asking about a previous conversation, but no earlier
@@ -245,7 +268,6 @@ conversation with a summary exists. Honestly tell them there is no
 previous conversation on record."""
 
     return prompt
-
 # ---------------------------------------------------------
 # STEP 4: Load conversations from disk ONCE per session
 # ---------------------------------------------------------
@@ -741,84 +763,127 @@ else:
     # ---------------------------------------------------------
     # STEP 7: Handle new user input
     # ---------------------------------------------------------
-    user_question = st.chat_input("Type your question here...")
+    chat_input = st.chat_input("Type your question here...", 
+                               accept_file="multiple",
+                               file_type=["pdf","docx","txt"]
+                               )
+    
+    user_question = chat_input.text if chat_input else None
+    uploaded_files = chat_input.files if chat_input else []
+    retrieved_chunks= []
 
-    if user_question:
-        active_conversation["messages"].append({"role": "user", "content": user_question})
+    if user_question or uploaded_files:
+            document_context = ""
 
-        if active_conversation["title"] == "New conversation":
-            active_conversation["title"] = make_title(user_question)
+            for uploaded_file in uploaded_files:
+                extracted_text = extract_text_from_file(uploaded_file)
 
-        with st.chat_message("user"):
-            st.markdown(user_question)
+                document_context += f"""
 
+                Document: {uploaded_file.name}
+
+                {extracted_text}
+
+                 """
+            if uploaded_files and user_question:
+                chunks = chunk_text(document_context)
+                embeddings = generate_embeddings(chunks)
+
+                retrieved_chunks = retrieve_chunks(
+                    user_question,
+                    chunks,
+                    embeddings
+                )
+            active_conversation["messages"].append({"role": "user", "content": user_question})
+            if active_conversation["title"] == "New conversation":
+                active_conversation["title"] = make_title(user_question)
+
+            with st.chat_message("user"):
+                st.markdown(user_question)
+                for uploaded_file in uploaded_files:
+                    st.caption(f"📎 Attached: {uploaded_file.name}")
         # ---------------------------------------------------------
         # PYTHON ROUTER: decide what context is needed (no LLM call)
         # ---------------------------------------------------------
-        route = route_message(user_question)
-        print(f"[ROUTER] {route.label()}")
+            route = route_message(user_question)
+            print(f"[ROUTER] {route.label()}")
 
-        # Build system prompt with only the context the router requested
-        dynamic_system_prompt = build_system_prompt_with_context(
-            route,
-            user_question,
-            st.session_state.conversations,
-            active_id
-        )
+            # Build system prompt with only the context the router requested
+            dynamic_system_prompt = build_system_prompt_with_context(
+                route,
+                user_question,
+                st.session_state.conversations,
+                active_id,
+                retrieved_chunks=retrieved_chunks
+            )
+            if retrieved_chunks:
+                document_prompt = "\n\n".join(retrieved_chunks)
 
-        if route.needs_classroom:
-            print("[CONTEXT] Fetching Classroom assignments")
-            pending_tasks_context, pending_error = get_pending_tasks_context()
+                dynamic_system_prompt += f"""
 
-            if pending_error:
-                pending_tasks_context = (
-                    f"Unable to retrieve pending tasks: {pending_error}"
-                )
-                print(f"[CONTEXT] Classroom fetch failed: {pending_error}")
-            else:
-                print("[CONTEXT] Classroom data added")
+                The student has uploaded a document. Use the following extracted
+                passages to answer their question.
+
+                Answer using the document when relevant. If the answer is not
+                contained in the passages, clearly say so. Do not invent information.
+
+                Document context:
+                {document_prompt}
+                """
+
+            if route.needs_classroom:
+                print("[CONTEXT] Fetching Classroom assignments")
+                pending_tasks_context, pending_error = get_pending_tasks_context()
+
+                if pending_error:
+                    pending_tasks_context = (
+                        f"Unable to retrieve pending tasks: {pending_error}"
+                    )
+                    print(f"[CONTEXT] Classroom fetch failed: {pending_error}")
+                else:
+                    print("[CONTEXT] Classroom data added")
 
             # Add pending tasks information to the LLM context
-            dynamic_system_prompt += f"""
+                dynamic_system_prompt += f"""
 
-    Here is live information from the student's Google Classroom:
+                    Here is live information from the student's Google Classroom:
 
-    {pending_tasks_context}
+                    {pending_tasks_context}
 
-    Use this information when the student's question is related
-    to their courses or university activities.
+                    Use this information when the student's question is related
+                    to their courses or university activities.
 
-    This information is live external data. Do not treat it as
-    permanent student memory.
-    """
+                    This information is live external data. Do not treat it as
+                    permanent student memory.
+                """
 
-        if route.is_normal:
-            print("[CONTEXT] No additional context required")
+            if route.is_normal:
+                print("[CONTEXT] No additional context required")
 
-        messages_for_llm = [{"role": "system", "content": dynamic_system_prompt}] + \
-        active_conversation["messages"][1:]
+            messages_for_llm = [{"role": "system", "content": dynamic_system_prompt}] + \
+            active_conversation["messages"][1:]
 
-        # ---------------------------------------------------------
-        # ONE main Groq call to generate the answer
-        # ---------------------------------------------------------
-        print("[LLM] Generating response")
-        with st.chat_message("assistant"):
-            with st.spinner("Thinking..."):
-                response = client.chat.completions.create(
-                    model=MODEL_NAME,
-                    messages=messages_for_llm
-                )
-                bot_reply = response.choices[0].message.content
-                st.markdown(bot_reply)
+            # ---------------------------------------------------------
+            # ONE main Groq call to generate the answer
+            # ---------------------------------------------------------
+            print("[LLM] Generating response")
+            with st.chat_message("assistant"):
+                with st.spinner("Thinking..."):
+                    response = client.chat.completions.create(
+                        model=MODEL_NAME,
+                        messages=messages_for_llm
+                    )
+                    bot_reply = response.choices[0].message.content
+                    st.markdown(bot_reply)
 
-        active_conversation["messages"].append({"role": "assistant", "content": bot_reply})
+            active_conversation["messages"].append({"role": "assistant", "content": bot_reply})
 
-        save_conversations(st.session_state.conversations)
+            save_conversations(st.session_state.conversations)
 
-        # ---------------------------------------------------------
-        # NOTE: memory extraction no longer runs after every message.
-        # It runs once, on conversation close/switch, via
-        # close_conversation_and_process_memory() (New Chat button and
-        # sidebar conversation switch). This avoids an extra Groq call
-        # per user message.
-        # ---------------------------------------------------------
+            # ---------------------------------------------------------
+            # NOTE: memory extraction no longer runs after every message.
+            # It runs once, on conversation close/switch, via
+            # close_conversation_and_process_memory() (New Chat button and
+            # sidebar conversation switch). This avoids an extra Groq call
+            # per user message.
+            # ---------------------------------------------------------

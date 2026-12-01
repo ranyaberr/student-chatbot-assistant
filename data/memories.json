@@ -1,32 +1,72 @@
 [
   {
-    "id": "31cd7e9d-c918-4c17-a76c-50ee4697ed54",
-    "text": "studying web development",
-    "conversation_id": "f0622a0d-bc7d-4fb1-a9e4-ada7171c2e63"
+    "id": "78aa9fc7-ec18-4eec-9d81-7e45fc19921a",
+    "text": "Ranya",
+    "conversation_id": "0879e4f6-8f54-4337-82c0-66f3aa6e0c2e"
   },
   {
-    "id": "41f50d86-e78c-4cad-8746-ed1d5872d6ca",
-    "text": "focus on HTML and CSS",
-    "conversation_id": "f0622a0d-bc7d-4fb1-a9e4-ada7171c2e63"
+    "id": "9a5b5fcf-6929-4903-a1e5-f8d5fb04d5e6",
+    "text": "Field of study: data science, big data, and artificial intelligence",
+    "conversation_id": "1cf161d7-2277-4ba4-98bb-5479a650ab21"
   },
   {
-    "id": "f9959bba-5e73-4306-80ea-9c43fc832d7b",
-    "text": "The student communicates with the professor in French and prefers explanations in French.",
-    "conversation_id": "01d7f175-647b-4609-b950-aec2f40d983c"
+    "id": "16750fc3-b263-4672-952c-82d59bcd202a",
+    "text": "Prefers French language communication.",
+    "conversation_id": "7e6f82a3-f029-4363-b18f-325bb8011f1d"
   },
   {
-    "id": "5cf63d96-b7e0-4d8f-93fe-60bc86cf9589",
-    "text": "Ranya is a student enrolled in an AI and Big Data Science program.",
-    "conversation_id": "5da20c99-0d88-46b0-9b3b-c677eb259b7d"
+    "id": "cc42693b-e65a-4498-a173-f83633758f3d",
+    "text": "big data",
+    "conversation_id": "0879e4f6-8f54-4337-82c0-66f3aa6e0c2e"
   },
   {
-    "id": "2d05f33f-6762-49ed-b721-411afa582232",
-    "text": "The student is a university student working on an assignment that needs to be submitted online.",
-    "conversation_id": "01d7f175-647b-4609-b950-aec2f40d983c"
+    "id": "6281c942-ca5b-45d4-aef1-d67a3b5cfe3d",
+    "text": "intelligence artificielle",
+    "conversation_id": "0879e4f6-8f54-4337-82c0-66f3aa6e0c2e"
   },
   {
-    "id": "bc42da1e-06a8-4856-a26c-3f7f4d08fa88",
-    "text": "The student is experiencing internet connectivity problems preventing submission of the assignment.",
-    "conversation_id": "01d7f175-647b-4609-b950-aec2f40d983c"
+    "id": "3c25c394-b4e6-47c4-ad4b-9c23ca7f4933",
+    "text": "préfère communiquer en français",
+    "conversation_id": "0879e4f6-8f54-4337-82c0-66f3aa6e0c2e"
+  },
+  {
+    "id": "5affad32-4304-4acd-bd7e-25ba6c4e6e53",
+    "text": "The student is studying modules such as Architecture log. et UML, fondements big data, JAVA, Technologies WEB, and SI et BD.",
+    "conversation_id": "4c3a3b58-c19b-46a1-85c4-044d2b39c9de"
+  },
+  {
+    "id": "ef83ea1c-75ac-4e44-8afd-81a9bc3348b9",
+    "text": "They have several upcoming assignments: a mock test in JAVA, a lab report in Technologies WEB, a project submission in SI et BD, and a lab report in Architectures des ordinateurs.",
+    "conversation_id": "e6fd693c-235f-4bae-a103-b598e2a01e7e"
+  },
+  {
+    "id": "6fc127b3-c5d3-4443-bce2-97bcb0d9df7c",
+    "text": "Student speaks and writes in French.",
+    "conversation_id": "5770f871-3b48-4b5e-b46b-f53e6996237c"
+  },
+  {
+    "id": "bbacbc6a-e86c-45ce-a250-54a4b3cfd313",
+    "text": "Student has a project due in SI and BD",
+    "conversation_id": "3d8ab9e2-83eb-4caa-9faa-99c74c7be1b3"
+  },
+  {
+    "id": "bf0a9df5-b4b7-46cd-8611-179a32da22c7",
+    "text": "Interested in daily planning and time management.",
+    "conversation_id": "7e6f82a3-f029-4363-b18f-325bb8011f1d"
+  },
+  {
+    "id": "1195e300-0bdc-4e78-a503-e051e85ac948",
+    "text": "Student is learning networking concepts such as default gateways and routing.",
+    "conversation_id": "02eb2ffa-ab1b-44cc-90c3-b83b9c14a41e"
+  },
+  {
+    "id": "581cbbbe-6abe-41ac-99a0-2e1624c6c4f9",
+    "text": "The student prefers concise, two-sentence explanations for networking questions.",
+    "conversation_id": "0cad3e4a-4c3d-4b63-abd0-40bc52629c0a"
+  },
+  {
+    "id": "6c6d466b-786b-4e06-8e0c-1d93036e642b",
+    "text": "Student is studying computer networking and is interested in gateway configurations for PCs and routers.",
+    "conversation_id": "5770f871-3b48-4b5e-b46b-f53e6996237c"
   }
 ]
